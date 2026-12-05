@@ -1,56 +1,40 @@
 import { useState } from 'react'
-import { PRIORITY_LABELS, type NewTask, type Task } from '../types/task'
-import TaskForm from './TaskForm'
+import { Link } from 'react-router'
+import { PRIORITY_LABELS, type Task } from '../types/task'
 import './TaskItem.scss'
 
 interface TaskItemProps {
   task: Task
   onToggle: (task: Task) => Promise<void>
-  onUpdate: (id: number, changes: NewTask) => Promise<void>
+
+  onRequestDelete: () => boolean
   onDelete: (id: number) => Promise<void>
-  onOpenDetails: (id: number) => void
 }
 
-type Mode = 'view' | 'editing' | 'confirmDelete'
+function TaskItem({ task, onToggle, onRequestDelete, onDelete }: TaskItemProps) {
 
-function TaskItem({ task, onToggle, onUpdate, onDelete, onOpenDetails }: TaskItemProps) {
-  const [mode, setMode] = useState<Mode>('view')
+  const [isConfirming, setIsConfirming] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-
-  if (mode === 'editing') {
-    const { title, description, category, priority } = task
-    return (
-      <li className="task-item task-item--editing">
-        <TaskForm
-          initialValues={{ title, description, category, priority }}
-          onSubmit={async (changes) => {
-            await onUpdate(task.id, changes)
-            setMode('view')
-          }}
-          onCancel={() => setMode('view')}
-        />
-      </li>
-    )
-  }
 
   async function handleConfirmDelete() {
     setIsDeleting(true)
     try {
       await onDelete(task.id)
     } finally {
-
       setIsDeleting(false)
-      setMode('view')
+      setIsConfirming(false)
     }
   }
 
   return (
-    <li className={`task-item${task.completed ? ' task-item--completed' : ''}${mode === 'confirmDelete' ? ' task-item--confirm' : ''}`}>
+    <li
+      className={`task-item${task.completed ? ' task-item--completed' : ''}${isConfirming ? ' task-item--confirm' : ''}`}
+    >
       <div className="task-item__body">
         <h3 className="task-item__title">
-          <button type="button" className="task-item__link" onClick={() => onOpenDetails(task.id)}>
+          <Link className="task-item__link" to={`/tasks/${task.id}`}>
             {task.title}
-          </button>
+          </Link>
         </h3>
         {task.description && <p className="task-item__description">{task.description}</p>}
         <div className="task-item__meta">
@@ -62,7 +46,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onOpenDetails }: TaskIte
           <span className="task-item__id">#{task.id}</span>
         </div>
 
-        {mode === 'confirmDelete' && (
+        {isConfirming && (
           <div className="task-item__confirm" role="alertdialog" aria-label="Підтвердження видалення">
             <p className="task-item__confirm-text">Видалити це завдання? Дію не можна скасувати.</p>
             <div className="task-item__confirm-actions">
@@ -77,7 +61,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onOpenDetails }: TaskIte
               <button
                 type="button"
                 className="button button--small button--ghost"
-                onClick={() => setMode('view')}
+                onClick={() => setIsConfirming(false)}
                 disabled={isDeleting}
               >
                 Ні
@@ -93,19 +77,21 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onOpenDetails }: TaskIte
           className={`button button--small${task.completed ? '' : ' button--primary'}`}
           onClick={() => onToggle(task)}
           aria-pressed={task.completed}
-          disabled={mode !== 'view'}
+          disabled={isConfirming}
         >
           {task.completed ? 'Повернути' : 'Виконано'}
         </button>
-        <button type="button" className="button button--small" onClick={() => setMode('editing')} disabled={mode !== 'view'}>
-          Редагувати
-        </button>
+        <Link className="button button--small" to={`/tasks/${task.id}`}>
+          Деталі
+        </Link>
         <button
           type="button"
           className="button button--small button--danger"
-          onClick={() => setMode('confirmDelete')}
+          onClick={() => {
+            if (onRequestDelete()) setIsConfirming(true)
+          }}
           aria-label={`Видалити завдання «${task.title}»`}
-          disabled={mode !== 'view'}
+          disabled={isConfirming}
         >
           Видалити
         </button>

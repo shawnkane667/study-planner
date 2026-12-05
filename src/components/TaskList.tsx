@@ -1,13 +1,12 @@
-import type { NewTask, Task } from '../types/task'
+import type { Task } from '../types/task'
 import TaskItem from './TaskItem'
 import './TaskList.scss'
 
 interface TaskListProps {
   tasks: Task[]
   onToggle: (task: Task) => Promise<void>
-  onUpdate: (id: number, changes: NewTask) => Promise<void>
+  onRequestDelete: () => boolean
   onDelete: (id: number) => Promise<void>
-  onOpenDetails: (id: number) => void
 
   isStale?: boolean
 }

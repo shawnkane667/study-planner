@@ -8,9 +8,27 @@ export interface RequestOptions {
   body?: unknown
 
   signal?: AbortSignal
+
+  auth?: boolean
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+export interface AuthHandlers {
+  getAccessToken: () => string | null
+
+  refreshAccessToken: () => Promise<string | null>
+}
+
+let authHandlers: AuthHandlers | null = null
+
+export function configureAuth(handlers: AuthHandlers): void {
+  authHandlers = handlers
+}
+
+export function hasAccessToken(): boolean {
+  return Boolean(authHandlers?.getAccessToken())
+}
 
 function getBaseUrl(): string {
   const baseUrl = import.meta.env.VITE_API_URL
@@ -40,19 +58,43 @@ async function readErrorMessage(response: Response): Promise<string> {
   return response.statusText || 'Request failed'
 }
 
-async function request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+function buildHeaders(body: unknown, token: string | null): HeadersInit {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  if (token) headers.Authorization = `Bearer ${token}`
+  return headers
+}
+
+function requireToken(): string {
+  const token = authHandlers?.getAccessToken() ?? null
+  if (!token) throw new ApiError('unauthorized', 'Authentication required')
+  return token
+}
+
+async function send(method: HttpMethod, path: string, options: RequestOptions, token: string | null) {
   const { query, body, signal } = options
-  let response: Response
   try {
-    response = await fetch(buildUrl(path, query), {
+    return await fetch(buildUrl(path, query), {
       method,
       signal,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: buildHeaders(body, token),
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch (error) {
 
     throw normalizeError(error)
+  }
+}
+
+async function request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+
+  const token = options.auth ? requireToken() : null
+  let response = await send(method, path, options, token)
+
+  if (response.status === 401 && options.auth && authHandlers) {
+    const freshToken = await authHandlers.refreshAccessToken()
+    if (freshToken) response = await send(method, path, options, freshToken)
   }
 
   if (!response.ok) {
@@ -62,7 +104,6 @@ async function request<T>(method: HttpMethod, path: string, options: RequestOpti
   try {
     return (await response.json()) as T
   } catch (error) {
-
     const normalized = normalizeError(error)
     if (normalized.kind === 'abort') throw normalized
     throw new ApiError('parse', 'Response is not valid JSON')

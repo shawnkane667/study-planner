@@ -1,5 +1,5 @@
 import { ApiError } from '../api/errors'
-import { httpClient } from '../api/httpClient'
+import { hasAccessToken, httpClient } from '../api/httpClient'
 import type {
   ApiDeletedTodo,
   ApiTodo,
@@ -7,11 +7,16 @@ import type {
   TodosResponse,
   UpdateTodoPayload,
 } from '../types/api'
-import { DEFAULT_CATEGORY, type NewTask, type Task, type TaskChanges, type TaskPage } from '../types/task'
+import {
+  DEFAULT_CATEGORY,
+  type NewTask,
+  type Task,
+  type TaskAuthor,
+  type TaskChanges,
+  type TaskPage,
+} from '../types/task'
 
 const TODOS_PATH = 'todos'
-
-const DEMO_USER_ID = 1
 
 const patches = new Map<number, TaskChanges>()
 
@@ -30,6 +35,8 @@ function toTask(todo: ApiTodo): Task {
     completed: todo.completed,
     priority: 'medium',
     category: DEFAULT_CATEGORY,
+    createdBy: `Користувач #${todo.userId}`,
+    createdAt: null,
   }
   return { ...task, ...patches.get(todo.id) }
 }
@@ -48,6 +55,10 @@ function notFound(id: number): ApiError {
 function uniqueId(serverId: number): number {
   const taken = createdTasks.map((task) => task.id)
   return Math.max(serverId, ...taken.map((id) => id + 1))
+}
+
+function requireAuth(): void {
+  if (!hasAccessToken()) throw new ApiError('unauthorized', 'Authentication required')
 }
 
 export interface GetPageParams {
@@ -83,20 +94,23 @@ export const taskRepository = {
     return toTask(todo)
   },
 
-  async create(newTask: NewTask): Promise<Task> {
-    const payload: CreateTodoPayload = { todo: newTask.title, completed: false, userId: DEMO_USER_ID }
-    const todo = await httpClient.post<ApiTodo>(`${TODOS_PATH}/add`, payload)
+  async create(newTask: NewTask, author: TaskAuthor): Promise<Task> {
+    const payload: CreateTodoPayload = { todo: newTask.title, completed: false, userId: author.id }
+    const todo = await httpClient.post<ApiTodo>(`${TODOS_PATH}/add`, payload, { auth: true })
     const task: Task = {
       ...newTask,
       id: uniqueId(todo.id),
       title: todo.todo,
       completed: todo.completed,
+      createdBy: author.username,
+      createdAt: new Date().toISOString(),
     }
     createdTasks = [task, ...createdTasks]
     return task
   },
 
   async update(id: number, changes: TaskChanges): Promise<Task> {
+    requireAuth()
     if (deletedIds.has(id)) throw notFound(id)
 
     if (isCreatedLocally(id)) {
@@ -108,7 +122,7 @@ export const taskRepository = {
     const payload = toUpdatePayload(changes)
     const todo =
       Object.keys(payload).length > 0
-        ? await httpClient.patch<ApiTodo>(`${TODOS_PATH}/${id}`, payload)
+        ? await httpClient.patch<ApiTodo>(`${TODOS_PATH}/${id}`, payload, { auth: true })
         : await httpClient.get<ApiTodo>(`${TODOS_PATH}/${id}`)
 
     const confirmed: TaskChanges = {}
@@ -119,11 +133,12 @@ export const taskRepository = {
   },
 
   async delete(id: number): Promise<void> {
+    requireAuth()
     if (isCreatedLocally(id)) {
       createdTasks = createdTasks.filter((task) => task.id !== id)
       return
     }
-    const response = await httpClient.delete<ApiDeletedTodo>(`${TODOS_PATH}/${id}`)
+    const response = await httpClient.delete<ApiDeletedTodo>(`${TODOS_PATH}/${id}`, { auth: true })
     if (!response.isDeleted) throw new ApiError('unknown', 'Todo was not deleted')
     deletedIds.add(id)
     patches.delete(id)

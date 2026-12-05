@@ -1,4 +1,4 @@
-export type ApiErrorKind = 'http' | 'network' | 'parse' | 'config' | 'abort' | 'unknown'
+export type ApiErrorKind = 'http' | 'network' | 'parse' | 'config' | 'abort' | 'unauthorized' | 'unknown'
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
@@ -27,6 +27,11 @@ export function normalizeError(error: unknown): ApiError {
   return new ApiError('unknown', String(error))
 }
 
+export function isUnauthorizedError(error: unknown): boolean {
+  const apiError = normalizeError(error)
+  return apiError.kind === 'unauthorized' || apiError.status === 401
+}
+
 export function isAbortError(error: unknown): boolean {
   return normalizeError(error).kind === 'abort'
 }
@@ -42,7 +47,11 @@ export function getErrorMessage(error: unknown): string {
       return 'Сервер повернув некоректні дані.'
     case 'abort':
       return 'Запит скасовано.'
+    case 'unauthorized':
+      return 'Потрібно увійти в систему.'
     case 'http':
+      if (apiError.status === 401) return 'Сесія завершилась. Увійдіть знову.'
+      if (apiError.status === 403) return 'Недостатньо прав для цієї дії.'
       if (apiError.status === 404) return 'Завдання не знайдено на сервері.'
       if (apiError.status !== null && apiError.status >= 500) {
         return 'Сервер тимчасово недоступний. Спробуйте пізніше.'

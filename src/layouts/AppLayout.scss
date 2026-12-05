@@ -1,4 +1,4 @@
-.app {
+.app-layout {
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-background);
@@ -18,5 +18,32 @@
     --shadow: 0 1px 3px rgb(0 0 0 / 40%);
 
     color-scheme: dark;
+  }
+
+  &__main {
+    max-width: 68rem;
+    padding: 1.5rem 1rem 3rem;
+    margin: 0 auto;
+  }
+
+  &__progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 200;
+    height: 3px;
+    background: var(--color-priority-medium);
+    animation: app-layout-progress 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes app-layout-progress {
+  from {
+    transform: scaleX(0.1);
+    transform-origin: left;
+  }
+
+  to {
+    transform: scaleX(1);
+    transform-origin: left;
   }
 }

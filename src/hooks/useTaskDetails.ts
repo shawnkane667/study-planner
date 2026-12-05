@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getErrorMessage, isAbortError } from '../api/errors'
 import { taskRepository } from '../repositories/taskRepository'
 import type { AsyncStatus } from '../types/async'
-import type { Task } from '../types/task'
+import type { Task, TaskChanges } from '../types/task'
 
 interface DetailsState {
   status: AsyncStatus
@@ -33,5 +33,16 @@ export function useTaskDetails(id: number) {
     setReloadKey((key) => key + 1)
   }, [])
 
-  return { ...state, reload }
+  const update = useCallback(
+    async (changes: TaskChanges): Promise<Task> => {
+      const task = await taskRepository.update(id, changes)
+      setState({ status: 'success', task, error: null })
+      return task
+    },
+    [id],
+  )
+
+  const remove = useCallback(() => taskRepository.delete(id), [id])
+
+  return { ...state, reload, update, remove }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import { getErrorMessage, isAbortError } from '../api/errors'
 import { initialTaskListState, taskListReducer } from '../reducers/taskListReducer'
 import { taskRepository } from '../repositories/taskRepository'
-import type { NewTask, Task, TaskChanges } from '../types/task'
+import type { NewTask, Task, TaskAuthor } from '../types/task'
 
 export function useTaskList(page: number, pageSize: number) {
   const [state, dispatch] = useReducer(taskListReducer, initialTaskListState)
@@ -27,15 +27,9 @@ export function useTaskList(page: number, pageSize: number) {
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), [])
 
-  const createTask = useCallback(async (newTask: NewTask): Promise<Task> => {
-    const task = await taskRepository.create(newTask)
+  const createTask = useCallback(async (newTask: NewTask, author: TaskAuthor): Promise<Task> => {
+    const task = await taskRepository.create(newTask, author)
     dispatch({ type: 'taskCreated', task })
-    return task
-  }, [])
-
-  const updateTask = useCallback(async (id: number, changes: TaskChanges): Promise<Task> => {
-    const task = await taskRepository.update(id, changes)
-    dispatch({ type: 'taskUpdated', task })
     return task
   }, [])
 
@@ -56,5 +50,5 @@ export function useTaskList(page: number, pageSize: number) {
     dispatch({ type: 'taskRemoved', id })
   }, [])
 
-  return { ...state, reload, createTask, updateTask, toggleTask, deleteTask }
+  return { ...state, reload, createTask, toggleTask, deleteTask }
 }

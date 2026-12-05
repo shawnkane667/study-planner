@@ -7,11 +7,20 @@ export interface Task {
   completed: boolean
   priority: Priority
   category: string
+
+  createdBy: string
+
+  createdAt: string | null
 }
 
-export type NewTask = Omit<Task, 'id' | 'completed'>
+export type NewTask = Pick<Task, 'title' | 'description' | 'priority' | 'category'>
 
-export type TaskChanges = Partial<Omit<Task, 'id'>>
+export interface TaskAuthor {
+  id: number
+  username: string
+}
+
+export type TaskChanges = Partial<Omit<Task, 'id' | 'createdBy' | 'createdAt'>>
 
 export interface TaskPage {
   tasks: Task[]
@@ -21,6 +30,8 @@ export interface TaskPage {
 }
 
 export type TaskFilter = 'all' | 'active' | 'completed'
+
+export const PRIORITIES = ['low', 'medium', 'high'] as const satisfies readonly Priority[]
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: 'Низький',

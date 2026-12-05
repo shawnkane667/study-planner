@@ -29,13 +29,8 @@
   }
 
   &__link {
-    padding: 0;
-    font: inherit;
     color: inherit;
-    text-align: left;
-    cursor: pointer;
-    background: none;
-    border: 0;
+    text-decoration: none;
 
     &:hover {
       color: var(--color-primary);
@@ -122,11 +117,6 @@
 
   &--confirm {
     border-left-color: var(--color-danger);
-  }
-
-  &--editing {
-    display: block;
-    border-left-color: var(--color-priority-medium);
   }
 
   &--completed {

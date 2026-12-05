@@ -1,6 +1,7 @@
 @use '../mixins' as *;
 
 .button {
+  text-decoration: none;
   display: inline-flex;
   gap: 0.375rem;
   align-items: center;
