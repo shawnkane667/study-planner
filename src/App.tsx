@@ -1,65 +1,39 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
 import Header from './components/Header'
 import TaskFilters from './components/TaskFilters'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import TaskStats from './components/TaskStats'
-import { initialTasks } from './data/initialTasks'
-import type { NewTask, Task, TaskFilter } from './types/task'
+import TaskToolbar from './components/TaskToolbar'
+import ToastContainer from './components/ToastContainer'
+import { useTaskContext } from './hooks/useTaskContext'
+import { useTheme } from './hooks/useTheme'
 import './App.scss'
 
 function App() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks)
-  const [filter, setFilter] = useState<TaskFilter>('all')
+  const { addTask, counts } = useTaskContext()
+  const { theme } = useTheme()
+  const activeCount = counts.active
 
-  const completedCount = tasks.filter((task) => task.completed).length
-  const counts: Record<TaskFilter, number> = {
-    all: tasks.length,
-    completed: completedCount,
-    active: tasks.length - completedCount,
-  }
-
-  const visibleTasks = tasks.filter((task) => {
-    if (filter === 'completed' && !task.completed) return false
-    if (filter === 'active' && task.completed) return false
-    return true
-  })
-
-  function addTask(newTask: NewTask) {
-    setTasks((prev) => {
-      const nextId = Math.max(0, ...prev.map((task) => task.id)) + 1
-      return [{ ...newTask, id: nextId, completed: false }, ...prev]
-    })
-  }
-
-  function toggleTask(id: number) {
-    setTasks((prev) =>
-      prev.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task)),
-    )
-  }
-
-  function deleteTask(id: number) {
-    setTasks((prev) => prev.filter((task) => task.id !== id))
-  }
+  useEffect(() => {
+    document.title = `Study Planner — ${activeCount} active ${activeCount === 1 ? 'task' : 'tasks'}`
+  }, [activeCount])
 
   return (
-    <div className="app">
+    <div className={`app${theme === 'dark' ? ' app--dark' : ''}`}>
       <Header />
       <main className="app__container">
         <aside className="app__sidebar">
-          <TaskForm onAdd={addTask} />
+          <TaskForm onSubmit={addTask} />
         </aside>
         <div className="app__content">
-          <TaskStats tasks={tasks} />
-          <TaskFilters value={filter} onChange={setFilter} counts={counts} />
-          <TaskList
-            tasks={visibleTasks}
-            totalCount={tasks.length}
-            onToggle={toggleTask}
-            onDelete={deleteTask}
-          />
+          <TaskStats />
+          <TaskFilters />
+          <TaskToolbar />
+          <TaskList />
         </div>
       </main>
+      <ToastContainer />
     </div>
   )
 }

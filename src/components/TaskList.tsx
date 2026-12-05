@@ -1,19 +1,11 @@
-import type { Task } from '../types/task'
+import { useTaskContext } from '../hooks/useTaskContext'
 import TaskItem from './TaskItem'
 import './TaskList.scss'
 
-interface TaskListProps {
+function TaskList() {
+  const { tasks, visibleTasks } = useTaskContext()
 
-  tasks: Task[]
-
-  totalCount: number
-  onToggle: (id: number) => void
-  onDelete: (id: number) => void
-}
-
-function TaskList({ tasks, totalCount, onToggle, onDelete }: TaskListProps) {
-
-  if (totalCount === 0) {
+  if (tasks.length === 0) {
     return (
       <div className="task-list__empty">
         <p className="task-list__empty-title">Завдань поки немає.</p>
@@ -22,7 +14,7 @@ function TaskList({ tasks, totalCount, onToggle, onDelete }: TaskListProps) {
     )
   }
 
-  if (tasks.length === 0) {
+  if (visibleTasks.length === 0) {
     return (
       <div className="task-list__empty">
         <p>За цим фільтром завдань немає.</p>
@@ -32,9 +24,9 @@ function TaskList({ tasks, totalCount, onToggle, onDelete }: TaskListProps) {
 
   return (
     <ul className="task-list">
-      {tasks.map((task) => (
+      {visibleTasks.map((task) => (
 
-        <TaskItem key={task.id} task={task} onToggle={onToggle} onDelete={onDelete} />
+        <TaskItem key={task.id} task={task} />
       ))}
     </ul>
   )

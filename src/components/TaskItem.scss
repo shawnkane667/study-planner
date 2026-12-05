@@ -45,7 +45,8 @@
 
   &__category,
   &__priority,
-  &__status {
+  &__status,
+  &__pending {
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
   }
@@ -73,6 +74,25 @@
   &__status {
     color: var(--color-text-muted);
     border: 1px solid var(--color-border);
+  }
+
+  &__pending {
+    color: var(--color-on-primary);
+    background: var(--color-danger);
+  }
+
+  &--pending {
+    border-left-color: var(--color-danger);
+    opacity: 0.55;
+  }
+
+  &--pending &__title {
+    text-decoration: line-through;
+  }
+
+  &--editing {
+    display: block;
+    border-left-color: var(--color-priority-medium);
   }
 
   &--completed {

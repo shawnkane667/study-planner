@@ -24,3 +24,28 @@ export const PRIORITY_ORDER: Record<Priority, number> = {
   medium: 1,
   low: 2,
 }
+
+export interface PendingDelete {
+
+  key: number
+  taskIds: number[]
+
+  label: string
+}
+
+export interface TaskState {
+  tasks: Task[]
+  pendingDelete: PendingDelete | null
+}
+
+export type TaskAction =
+  | { type: 'add'; task: NewTask }
+  | { type: 'toggle'; id: number }
+  | { type: 'update'; id: number; changes: NewTask }
+  | { type: 'requestDelete'; id: number }
+  | { type: 'clearCompleted' }
+  | { type: 'confirmDelete' }
+  | { type: 'undoDelete' }
+  | { type: 'reset'; tasks: Task[] }
+
+  | { type: 'sync'; tasks: Task[] }
