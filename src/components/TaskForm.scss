@@ -11,6 +11,21 @@
     font-size: 1.0625rem;
   }
 
+  &__fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  &__note {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
   &__textarea {
     resize: vertical;
   }

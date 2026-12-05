@@ -1,44 +1,57 @@
 import { useState } from 'react'
-import { useTaskContext } from '../hooks/useTaskContext'
-import { PRIORITY_LABELS, type Task } from '../types/task'
+import { PRIORITY_LABELS, type NewTask, type Task } from '../types/task'
 import TaskForm from './TaskForm'
 import './TaskItem.scss'
 
 interface TaskItemProps {
   task: Task
+  onToggle: (task: Task) => Promise<void>
+  onUpdate: (id: number, changes: NewTask) => Promise<void>
+  onDelete: (id: number) => Promise<void>
+  onOpenDetails: (id: number) => void
 }
 
-function TaskItem({ task }: TaskItemProps) {
+type Mode = 'view' | 'editing' | 'confirmDelete'
 
-  const { toggleTask: onToggle, updateTask: onUpdate, requestDelete: onDelete, pendingDelete } =
-    useTaskContext()
-  const isPending = pendingDelete?.taskIds.includes(task.id) ?? false
+function TaskItem({ task, onToggle, onUpdate, onDelete, onOpenDetails }: TaskItemProps) {
+  const [mode, setMode] = useState<Mode>('view')
+  const [isDeleting, setIsDeleting] = useState(false)
 
-  const [isEditing, setIsEditing] = useState(false)
-
-  if (isEditing) {
+  if (mode === 'editing') {
     const { title, description, category, priority } = task
     return (
       <li className="task-item task-item--editing">
         <TaskForm
           initialValues={{ title, description, category, priority }}
-          onSubmit={(changes) => {
-            onUpdate(task.id, changes)
-            setIsEditing(false)
+          onSubmit={async (changes) => {
+            await onUpdate(task.id, changes)
+            setMode('view')
           }}
-          onCancel={() => setIsEditing(false)}
+          onCancel={() => setMode('view')}
         />
       </li>
     )
   }
 
+  async function handleConfirmDelete() {
+    setIsDeleting(true)
+    try {
+      await onDelete(task.id)
+    } finally {
+
+      setIsDeleting(false)
+      setMode('view')
+    }
+  }
+
   return (
-    <li
-      className={`task-item${task.completed ? ' task-item--completed' : ''}${isPending ? ' task-item--pending' : ''}`}
-      aria-disabled={isPending || undefined}
-    >
+    <li className={`task-item${task.completed ? ' task-item--completed' : ''}${mode === 'confirmDelete' ? ' task-item--confirm' : ''}`}>
       <div className="task-item__body">
-        <h3 className="task-item__title">{task.title}</h3>
+        <h3 className="task-item__title">
+          <button type="button" className="task-item__link" onClick={() => onOpenDetails(task.id)}>
+            {task.title}
+          </button>
+        </h3>
         {task.description && <p className="task-item__description">{task.description}</p>}
         <div className="task-item__meta">
           <span className="task-item__category">{task.category}</span>
@@ -46,33 +59,53 @@ function TaskItem({ task }: TaskItemProps) {
             {PRIORITY_LABELS[task.priority]}
           </span>
           <span className="task-item__status">{task.completed ? 'Виконано' : 'Не виконано'}</span>
-          {isPending && <span className="task-item__pending">Буде видалено</span>}
+          <span className="task-item__id">#{task.id}</span>
         </div>
+
+        {mode === 'confirmDelete' && (
+          <div className="task-item__confirm" role="alertdialog" aria-label="Підтвердження видалення">
+            <p className="task-item__confirm-text">Видалити це завдання? Дію не можна скасувати.</p>
+            <div className="task-item__confirm-actions">
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? 'Видалення…' : 'Так, видалити'}
+              </button>
+              <button
+                type="button"
+                className="button button--small button--ghost"
+                onClick={() => setMode('view')}
+                disabled={isDeleting}
+              >
+                Ні
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
       <div className="task-item__actions">
         <button
           type="button"
           className={`button button--small${task.completed ? '' : ' button--primary'}`}
-          onClick={() => onToggle(task.id)}
+          onClick={() => onToggle(task)}
           aria-pressed={task.completed}
-          disabled={isPending}
+          disabled={mode !== 'view'}
         >
           {task.completed ? 'Повернути' : 'Виконано'}
         </button>
-        <button
-          type="button"
-          className="button button--small"
-          onClick={() => setIsEditing(true)}
-          disabled={isPending}
-        >
+        <button type="button" className="button button--small" onClick={() => setMode('editing')} disabled={mode !== 'view'}>
           Редагувати
         </button>
         <button
           type="button"
           className="button button--small button--danger"
-          onClick={() => onDelete(task.id)}
+          onClick={() => setMode('confirmDelete')}
           aria-label={`Видалити завдання «${task.title}»`}
-          disabled={isPending}
+          disabled={mode !== 'view'}
         >
           Видалити
         </button>

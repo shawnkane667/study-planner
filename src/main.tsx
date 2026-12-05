@@ -2,15 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.scss'
 import App from './App.tsx'
-import { TaskProvider } from './context/TaskContext.tsx'
 import { ThemeProvider } from './context/ThemeContext.tsx'
+import { ToastProvider } from './context/ToastContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <TaskProvider>
+      <ToastProvider>
         <App />
-      </TaskProvider>
+      </ToastProvider>
     </ThemeProvider>
   </StrictMode>,
 )

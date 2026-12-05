@@ -1,32 +1,22 @@
-import { useTaskContext } from '../hooks/useTaskContext'
+import type { NewTask, Task } from '../types/task'
 import TaskItem from './TaskItem'
 import './TaskList.scss'
 
-function TaskList() {
-  const { tasks, visibleTasks } = useTaskContext()
+interface TaskListProps {
+  tasks: Task[]
+  onToggle: (task: Task) => Promise<void>
+  onUpdate: (id: number, changes: NewTask) => Promise<void>
+  onDelete: (id: number) => Promise<void>
+  onOpenDetails: (id: number) => void
 
-  if (tasks.length === 0) {
-    return (
-      <div className="task-list__empty">
-        <p className="task-list__empty-title">Завдань поки немає.</p>
-        <p>Додайте перше навчальне завдання.</p>
-      </div>
-    )
-  }
+  isStale?: boolean
+}
 
-  if (visibleTasks.length === 0) {
-    return (
-      <div className="task-list__empty">
-        <p>За цим фільтром завдань немає.</p>
-      </div>
-    )
-  }
-
+function TaskList({ tasks, isStale = false, ...handlers }: TaskListProps) {
   return (
-    <ul className="task-list">
-      {visibleTasks.map((task) => (
-
-        <TaskItem key={task.id} task={task} />
+    <ul className={`task-list${isStale ? ' task-list--stale' : ''}`} aria-busy={isStale || undefined}>
+      {tasks.map((task) => (
+        <TaskItem key={task.id} task={task} {...handlers} />
       ))}
     </ul>
   )

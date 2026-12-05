@@ -1,4 +1,3 @@
-import { useTaskContext } from '../hooks/useTaskContext'
 import type { TaskFilter } from '../types/task'
 import './TaskFilters.scss'
 
@@ -8,11 +7,15 @@ const FILTERS: { value: TaskFilter; label: string }[] = [
   { value: 'active', label: 'Не виконані' },
 ]
 
-function TaskFilters() {
-  const { filter: value, setFilter: onChange, counts } = useTaskContext()
+interface TaskFiltersProps {
+  value: TaskFilter
+  onChange: (filter: TaskFilter) => void
+  counts: Record<TaskFilter, number>
+}
 
+function TaskFilters({ value, onChange, counts }: TaskFiltersProps) {
   return (
-    <div className="task-filters" role="group" aria-label="Фільтр завдань">
+    <div className="task-filters" role="group" aria-label="Фільтр завдань на сторінці">
       {FILTERS.map((filter) => (
         <button
           key={filter.value}

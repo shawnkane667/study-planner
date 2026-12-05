@@ -28,6 +28,51 @@
     overflow-wrap: anywhere;
   }
 
+  &__link {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: 0;
+
+    &:hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__id {
+    color: var(--color-text-muted);
+  }
+
+  &__confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    margin-top: 0.75rem;
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-sm);
+  }
+
+  &__confirm-text {
+    flex: 1 1 12rem;
+    font-weight: 600;
+    color: var(--color-danger);
+  }
+
+  &__confirm-actions {
+    display: flex;
+    gap: 0.375rem;
+  }
+
   &__description {
     margin-top: 0.25rem;
     color: var(--color-text-muted);
@@ -45,8 +90,7 @@
 
   &__category,
   &__priority,
-  &__status,
-  &__pending {
+  &__status {
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
   }
@@ -76,18 +120,8 @@
     border: 1px solid var(--color-border);
   }
 
-  &__pending {
-    color: var(--color-on-primary);
-    background: var(--color-danger);
-  }
-
-  &--pending {
+  &--confirm {
     border-left-color: var(--color-danger);
-    opacity: 0.55;
-  }
-
-  &--pending &__title {
-    text-decoration: line-through;
   }
 
   &--editing {

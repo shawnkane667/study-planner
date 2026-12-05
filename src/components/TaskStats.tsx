@@ -1,16 +1,21 @@
-import { useTaskContext } from '../hooks/useTaskContext'
+import type { TaskFilter } from '../types/task'
 import './TaskStats.scss'
 
-function TaskStats() {
+interface TaskStatsProps {
 
-  const { counts } = useTaskContext()
-  const { all: total, completed, active } = counts
-  const progress = total === 0 ? 0 : Math.round((completed / total) * 100)
+  total: number
+
+  pageCounts: Record<TaskFilter, number>
+}
+
+function TaskStats({ total, pageCounts }: TaskStatsProps) {
+  const { all, completed, active } = pageCounts
+  const progress = all === 0 ? 0 : Math.round((completed / all) * 100)
 
   const items = [
-    { label: 'Усього', value: total, modifier: 'total' },
-    { label: 'Виконано', value: completed, modifier: 'completed' },
-    { label: 'Не виконано', value: active, modifier: 'active' },
+    { label: 'Усього в API', value: total, modifier: 'total' },
+    { label: 'Виконано (стор.)', value: completed, modifier: 'completed' },
+    { label: 'Не виконано (стор.)', value: active, modifier: 'active' },
   ]
 
   return (
@@ -26,14 +31,14 @@ function TaskStats() {
       <div
         className="task-stats__progress"
         role="progressbar"
-        aria-label="Прогрес виконання"
+        aria-label="Прогрес виконання на сторінці"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}
       >
         <div className="task-stats__progress-bar" style={{ width: `${progress}%` }} />
       </div>
-      <p className="task-stats__caption">Виконано {progress}%</p>
+      <p className="task-stats__caption">На цій сторінці виконано {progress}%</p>
     </section>
   )
 }

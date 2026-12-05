@@ -11,6 +11,15 @@ export interface Task {
 
 export type NewTask = Omit<Task, 'id' | 'completed'>
 
+export type TaskChanges = Partial<Omit<Task, 'id'>>
+
+export interface TaskPage {
+  tasks: Task[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export type TaskFilter = 'all' | 'active' | 'completed'
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
@@ -19,33 +28,6 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
   high: 'Високий',
 }
 
-export const PRIORITY_ORDER: Record<Priority, number> = {
-  high: 0,
-  medium: 1,
-  low: 2,
-}
+export const DEFAULT_CATEGORY = 'Загальне'
 
-export interface PendingDelete {
-
-  key: number
-  taskIds: number[]
-
-  label: string
-}
-
-export interface TaskState {
-  tasks: Task[]
-  pendingDelete: PendingDelete | null
-}
-
-export type TaskAction =
-  | { type: 'add'; task: NewTask }
-  | { type: 'toggle'; id: number }
-  | { type: 'update'; id: number; changes: NewTask }
-  | { type: 'requestDelete'; id: number }
-  | { type: 'clearCompleted' }
-  | { type: 'confirmDelete' }
-  | { type: 'undoDelete' }
-  | { type: 'reset'; tasks: Task[] }
-
-  | { type: 'sync'; tasks: Task[] }
+export const CATEGORIES = [DEFAULT_CATEGORY, 'React', 'TypeScript', 'JavaScript', 'CSS', 'Git'] as const
